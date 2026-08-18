@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Ledger &amp; Legacy — A Business Empire</title>
+<meta name="theme-color" content="#0F2E24">
+<meta name="description" content="An idle business-tycoon game with investing, real estate, and more. Works offline.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root{
+    --ink-green:#0F2E24;
+    --ink-green-deep:#081A15;
+    --parchment:#F2E8D5;
+    --parchment-dim:#E4D6B8;
+    --gold:#C9A227;
+    --gold-bright:#E8C158;
+    --burgundy:#7A2E2E;
+    --sage:#6B8F71;
+    --text-dark:#1A1408;
+    --blue:#3B6EA5;
+    --purple:#7A5FA5;
+    --teal:#3E9B8F;
+    --orange:#D98E36;
+    --invest-blue-1:#3B7DE8;
+    --invest-blue-2:#5FA0F5;
+    --invest-blue-deep:#2f63c9;
+    --gain-green:#2FAE66;
+    --loss-red:#D64545;
+    --font-display: Georgia, 'Times New Roman', serif;
+    --font-mono: 'Courier New', ui-monospace, SFMono-Regular, monospace;
+    --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: radial-gradient(ellipse at top, #143A2C 0%, var(--ink-green) 45%, var(--ink-green-deep) 100%);
+    font-family:var(--font-body);
+    color:var(--parchment);
+    min-height:100vh;
+    padding-bottom:86px;
+  }
+
+  .ticker-wrap{
+    background:var(--ink-green-deep); border-bottom:2px solid var(--gold); overflow:hidden;
+    white-space:nowrap; padding:7px 0; position:sticky; top:0; z-index:50;
+  }
+  .ticker-track{display:inline-block; white-space:nowrap; animation:scroll-ticker 22s linear infinite; font-family:var(--font-mono); font-size:12.5px;}
+  .ticker-track span{margin-right:38px; color:var(--parchment-dim);}
+  .ticker-track span.up{color:var(--gold-bright);}
+  .ticker-track span.down{color:#d98a8a;}
+  @keyframes scroll-ticker{0%{transform:translateX(0);}100%{transform:translateX(-50%);}}
+
+  .topbar{
+    display:flex; justify-content:space-around; padding:10px 14px;
+    border-bottom:1px solid rgba(201,162,39,0.3); background:rgba(8,26,21,0.5);
+  }
+  .topbar-stat{text-align:center;}
+  .topbar-label{font-size:10px; letter-spacing:0.12em; text-transform:uppercase; color:var(--sage);}
+  .topbar-value{font-family:var(--font-mono); font-weight:700; font-size:15px; color:var(--gold-bright);}
+
+  .tab-content{display:none; padding:16px 14px 10px; max-width:640px; margin:0 auto;}
+  .tab-content.active{display:block;}
+
+  h2.page-title{font-family:var(--font-display); font-weight:700; font-size:24px; margin:4px 0 14px; color:var(--parchment);}
+  .section-heading{
+    font-family:var(--font-display); font-size:14px; font-weight:700; color:var(--gold);
+    text-align:center; letter-spacing:0.08em; text-transform:uppercase; margin:20px 0 10px; position:relative;
+  }
+  .section-heading::before,.section-heading::after{content:""; position:absolute; top:50%; width:24%; height:1px; background:rgba(201,162,39,0.4);}
+  .section-heading::before{left:0;} .section-heading::after{right:0;}
+  .section-heading:first-child{margin-top:0;}
+
+  .row{
+    background:linear-gradient(180deg, var(--parchment) 0%, var(--parchment-dim) 100%); color:var(--text-dark);
+    border-radius:10px; padding:12px 14px; margin-bottom:10px; display:flex; align-items:center; gap:12px;
+    border:1px solid rgba(0,0,0,0.08); box-shadow:0 3px 0 rgba(0,0,0,0.18); position:relative; overflow:hidden;
+  }
+  .row.locked{opacity:0.45; filter:grayscale(0.6);}
+  .row.owned{box-shadow:0 0 0 2px var(--sage), 0 3px 0 rgba(0,0,0,0.18);}
+  .row-icon{
+    font-size:24px; width:44px;height:44px; display:flex;align-items:center;justify-content:center;
+    background:var(--ink-green); border-radius:8px; flex-shrink:0; border:1px solid var(--gold);
+  }
+  .row-main{flex:1; min-width:0;}
+  .row-title{font-family:var(--font-display); font-weight:700; font-size:14.5px; display:flex; align-items:baseline; gap:6px;}
+  .row-level{font-family:var(--font-mono); font-size:10.5px; color:var(--burgundy); font-weight:700;}
+  .row-sub{font-family:var(--font-mono); font-size:11px; color:#4a4230; margin-top:2px;}
+  .row-actions{display:flex; flex-direction:column; gap:5px; align-items:stretch; flex-shrink:0;}
+  .row-actions.horizontal{flex-direction:row;}
+  button.buy-btn{
+    font-family:var(--font-mono); font-size:11.5px; font-weight:700; background:var(--ink-green); color:var(--gold-bright);
+    border:1px solid var(--gold); border-radius:6px; padding:7px 9px; cursor:pointer; white-space:nowrap; min-width:100px;
+  }
+  button.buy-btn:disabled{opacity:0.4; cursor:not-allowed;}
+  button.buy-btn:active:not(:disabled){transform:scale(0.96);}
+  button.sell-btn{
+    font-family:var(--font-mono); font-size:11px; font-weight:700; background:transparent; color:var(--burgundy);
+    border:1px solid var(--burgundy); border-radius:6px; padding:6px 9px; cursor:pointer; min-width:60px;
+  }
+  button.sell-btn:disabled{opacity:0.3; cursor:not-allowed;}
+  button.manager-btn{
+    font-family:var(--font-mono); font-size:10px; background:transparent; color:var(--burgundy);
+    border:1px solid var(--burgundy); border-radius:6px; padding:4px 8px; cursor:pointer;
+  }
+  button.manager-btn.owned{color:var(--sage); border-color:var(--sage); cursor:default;}
+  button.manager-btn:disabled:not(.owned){opacity:0.4; cursor:not-allowed;}
+
+  .collect-pop{
+    position:absolute; right:8px; top:-6px; background:var(--gold-bright); color:var(--ink-green-deep);
+    font-family:var(--font-mono); font-weight:700; font-size:11px; padding:2px 8px; border-radius:10px;
+    opacity:0; pointer-events:none; transition:opacity .15s ease, transform .4s ease;
+  }
+  .collect-pop.show{opacity:1; transform:translateY(-18px);}
+  .row.collectable{cursor:pointer;}
+  .row.collectable .row-icon{box-shadow:0 0 0 3px rgba(232,193,88,0.5);}
+
+  /* Investing tab */
+  .subtab-bar{display:flex; gap:22px; border-bottom:1px solid rgba(255,255,255,0.15); margin-bottom:18px;}
+  .subtab-btn{
+    background:none; border:none; color:var(--parchment-dim); font-family:var(--font-body); font-size:14.5px;
+    padding:8px 1px 10px; cursor:pointer; border-bottom:3px solid transparent;
+  }
+  .subtab-btn.active{color:#6faaff; border-bottom-color:#6faaff; font-weight:700;}
+
+  .portfolio-hero{border-radius:14px; overflow:hidden; margin-bottom:16px; box-shadow:0 4px 14px rgba(0,0,0,0.3);}
+  .portfolio-hero-head{
+    background:linear-gradient(135deg, var(--invest-blue-1), var(--invest-blue-2)); color:white; padding:14px 16px;
+    display:flex; align-items:center; justify-content:space-between; font-weight:700; font-size:15px;
+  }
+  .portfolio-hero-body{background:linear-gradient(180deg, #eaf3ff, #d7e8fb); color:#16305c; padding:18px 16px 20px;}
+  .portfolio-hero-label{font-size:12px; color:#4d6690; margin-bottom:4px;}
+  .portfolio-hero-value{font-family:var(--font-mono); font-weight:700; font-size:24px; margin-bottom:6px; word-break:break-all;}
+  .portfolio-hero-gain{font-family:var(--font-mono); font-size:12.5px; margin-bottom:16px;}
+  .portfolio-hero-gain.pos{color:var(--gain-green);} .portfolio-hero-gain.neg{color:var(--loss-red);}
+
+  .market-card{
+    background:linear-gradient(135deg, var(--invest-blue-deep), var(--invest-blue-2)); border-radius:14px; padding:16px;
+    display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; cursor:pointer; color:white;
+  }
+  .market-card .mc-title{font-family:var(--font-display); font-weight:700; font-size:18px; margin-bottom:2px;}
+  .market-card .mc-sub{font-size:12px; opacity:0.85;}
+  .market-card .mc-arrow{font-size:20px;}
+
+  .spotlight{margin-bottom:18px;}
+  .spotlight-head{display:flex; align-items:center; gap:8px; margin-bottom:2px;}
+  .spotlight-title{font-family:var(--font-display); font-weight:700; font-size:16px; color:var(--parchment);}
+  .spotlight-sub{font-family:var(--font-body); font-size:12px; color:var(--parchment-dim); margin-bottom:10px;}
+  .spotlight-row{display:flex; align-items:center; gap:12px; background:rgba(255,255,255,0.06); border-radius:10px; padding:10px 12px; margin-bottom:6px;}
+  .spotlight-icon{width:38px;height:38px;border-radius:50%;background:var(--invest-blue-1);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+  .spotlight-name{font-weight:600; font-size:13.5px; color:var(--parchment);}
+  .spotlight-yield{font-family:var(--font-mono); font-size:11px; color:#8fc0ff;}
+  button.buy-pill{background:var(--invest-blue-1); color:white; border:none; border-radius:22px; padding:9px 18px; font-weight:700; font-size:12.5px; cursor:pointer; font-family:var(--font-body); flex-shrink:0;}
+  button.buy-pill:disabled{opacity:0.4;}
+  .show-all-link{text-align:center; font-size:12px; color:#6faaff; margin-top:2px; cursor:pointer; font-family:var(--font-body);}
+
+  /* Profile tab */
+  .fortune-hero{text-align:center; padding:6px 0 18px;}
+  .fortune-label{font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:var(--sage);}
+  .fortune-value{font-family:var(--font-mono); font-weight:700; font-size:clamp(30px,9vw,42px); color:var(--gold-bright); text-shadow:0 0 24px rgba(232,193,88,0.25);}
+  .seg-bar{display:flex; height:10px; border-radius:6px; overflow:hidden; margin:14px 0 18px; background:rgba(255,255,255,0.08);}
+  .seg-bar div{height:100%;}
+  .cards-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .stat-card{
+    background:linear-gradient(180deg, var(--parchment) 0%, var(--parchment-dim) 100%); border-radius:10px;
+    padding:12px 14px; border-left:5px solid var(--gold); box-shadow:0 3px 0 rgba(0,0,0,0.15);
+  }
+  .stat-card .label{font-size:12px; color:#5c5237; margin-bottom:3px;}
+  .stat-card .value{font-family:var(--font-mono); font-weight:700; font-size:16px; color:var(--text-dark);}
+  .tax-card{margin-top:20px; background:rgba(122,46,46,0.14); border:1px solid rgba(122,46,46,0.5); border-radius:12px; padding:16px;}
+  .tax-card .tax-title{font-family:var(--font-display); font-weight:700; font-size:16px; color:var(--parchment); margin-bottom:4px;}
+  .tax-card .tax-sub{font-family:var(--font-mono); font-size:12px; color:var(--parchment-dim); margin-bottom:12px;}
+  .tax-owed{font-family:var(--font-mono); font-weight:700; font-size:22px; color:#e39a9a; margin-bottom:10px;}
+  button.pay-tax-btn{
+    font-family:var(--font-mono); font-weight:700; font-size:13px; width:100%; background:var(--burgundy); color:var(--parchment);
+    border:1px solid #a24d4d; border-radius:8px; padding:11px; cursor:pointer;
+  }
+  button.pay-tax-btn:disabled{opacity:0.4; cursor:not-allowed;}
+
+  .profile-edit-card{
+    background:rgba(255,255,255,0.05); border:1px solid rgba(201,162,39,0.35); border-radius:12px;
+    padding:14px 16px; margin-bottom:18px;
+  }
+  .pe-label{font-family:var(--font-mono); font-size:10px; letter-spacing:0.1em; text-transform:uppercase; color:var(--sage); margin:10px 0 5px;}
+  .pe-label:first-child{margin-top:0;}
+  input#playerNameInput, select#playerNationalitySelect{
+    width:100%; font-family:var(--font-body); font-size:14px; color:var(--text-dark);
+    background:var(--parchment); border:1px solid rgba(0,0,0,0.15); border-radius:7px; padding:9px 10px;
+  }
+  .avatar-picker{display:flex; flex-wrap:wrap; gap:8px;}
+  .avatar-btn{
+    font-size:18px; width:38px; height:38px; border-radius:50%; background:var(--ink-green);
+    border:1px solid rgba(201,162,39,0.4); display:flex; align-items:center; justify-content:center; cursor:pointer;
+  }
+  .avatar-btn.active{border-color:var(--gold-bright); box-shadow:0 0 0 2px rgba(232,193,88,0.4);}
+
+  .billionaires-card{margin-top:22px;}
+  .bl-title{font-family:var(--font-display); font-weight:700; font-size:17px; color:var(--parchment); margin-bottom:2px;}
+  .bl-sub{font-family:var(--font-mono); font-size:11px; color:var(--parchment-dim); margin-bottom:12px;}
+  .bl-row{display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:9px; margin-bottom:6px; background:rgba(255,255,255,0.04);}
+  .bl-row.player{background:rgba(201,162,39,0.18); border:1px solid var(--gold);}
+  .bl-rank{font-family:var(--font-mono); font-weight:700; width:22px; text-align:center; color:var(--sage); flex-shrink:0;}
+  .bl-row.player .bl-rank{color:var(--gold-bright);}
+  .bl-avatar{font-size:17px; width:32px;height:32px; display:flex;align-items:center;justify-content:center; background:var(--ink-green); border-radius:50%; border:1px solid var(--gold); flex-shrink:0;}
+  .bl-info{flex:1; min-width:0;}
+  .bl-name{font-size:12.5px; color:var(--parchment); display:flex; align-items:center; gap:5px;}
+  .bl-row.player .bl-name{color:var(--gold-bright); font-weight:700;}
+  .bl-source{font-family:var(--font-mono); font-size:10px; color:var(--parchment-dim); opacity:0.8; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .bl-worth{font-family:var(--font-mono); font-size:11.5px; color:var(--parchment-dim); flex-shrink:0;}
+  .bl-row.player .bl-worth{color:var(--gold-bright);}
+  .bl-disclaimer{font-family:var(--font-mono); font-size:9.5px; color:rgba(242,232,213,0.45); margin-top:10px; line-height:1.5;}
+
+  .earn-stat-list{display:flex; flex-direction:column; gap:8px; margin-bottom:6px;}
+  .earn-row{display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.05); border-radius:8px; padding:10px 12px; font-family:var(--font-mono); font-size:12.5px;}
+  .earn-row .earn-name{color:var(--parchment-dim);}
+  .earn-row .earn-amt{color:var(--gold-bright); font-weight:700;}
+
+  .welcome-back{margin:0 0 16px; text-align:center;}
+  .welcome-back-card{background:rgba(201,162,39,0.12); border:1px solid rgba(201,162,39,0.5); border-radius:10px; padding:12px 16px; font-family:var(--font-mono); font-size:12px; color:var(--gold-bright);}
+  .save-status{font-family:var(--font-mono); font-size:9.5px; color:var(--sage); text-align:center; padding:4px 0 0; opacity:0.7;}
+  .reset-wrap{text-align:center; margin-top:24px;}
+  .reset-btn{font-family:var(--font-mono); font-size:11px; background:transparent; border:1px solid rgba(122,46,46,0.6); color:#c98484; padding:6px 14px; border-radius:20px; cursor:pointer;}
+
+  .bottom-nav{
+    position:fixed; bottom:0; left:0; right:0; z-index:60; display:flex; justify-content:space-around; align-items:center;
+    background:var(--ink-green-deep); border-top:2px solid var(--gold); padding:8px 4px calc(8px + env(safe-area-inset-bottom));
+  }
+  .nav-btn{background:none; border:none; color:var(--sage); display:flex; flex-direction:column; align-items:center; gap:2px; font-family:var(--font-mono); font-size:9.5px; cursor:pointer; padding:4px 6px; flex:1;}
+  .nav-btn .nav-icon{font-size:19px;}
+  .nav-btn.active{color:var(--gold-bright);}
+</style>
+</head>
+<body>
+
+<div class="ticker-wrap"><div class="ticker-track" id="tickerTrack"></div></div>
+<div class="topbar">
+  <div class="topbar-stat"><div class="topbar-label">Balance</div><div class="topbar-value" id="topCash">$0</div></div>
+  <div class="topbar-stat"><div class="topbar-label">Fortune</div><div class="topbar-value" id="topFortune">$0</div></div>
+</div>
+
+<!-- BUSINESS TAB -->
+<div class="tab-content" id="tab-business">
+  <h2 class="page-title">Business</h2>
+  <div id="rows"></div>
+</div>
+
+<!-- INVESTING TAB -->
+<div class="tab-content" id="tab-investing">
+  <h2 class="page-title">Investing</h2>
+  <div class="subtab-bar">
+    <button class="subtab-btn active" data-sub="shares">Shares</button>
+    <button class="subtab-btn" data-sub="realestate">Real Estate</button>
+    <button class="subtab-btn" data-sub="crypto">Cryptocurrency</button>
+  </div>
+  <div id="investingSubtabContent"></div>
+</div>
+
+<!-- ITEMS TAB -->
+<div class="tab-content" id="tab-items">
+  <h2 class="page-title">Items</h2>
+  <div class="section-heading">Transport</div>
+  <div id="transportRows"></div>
+  <div class="section-heading">Collections</div>
+  <div id="collectionRows"></div>
+  <div class="section-heading">Residence</div>
+  <div id="residenceRows"></div>
+</div>
+
+<!-- EARNINGS TAB -->
+<div class="tab-content" id="tab-earnings">
+  <h2 class="page-title">Earnings</h2>
+  <div class="earn-stat-list" id="earningsList"></div>
+</div>
+
+<!-- PROFILE TAB -->
+<div class="tab-content" id="tab-profile">
+  <h2 class="page-title">Profile</h2>
+  <div class="welcome-back" id="welcomeBack" style="display:none;"><div class="welcome-back-card" id="welcomeBackText"></div></div>
+  <div class="profile-edit-card">
+    <div class="pe-label">Your Name</div>
+    <input type="text" id="playerNameInput" maxlength="24" placeholder="Enter your name">
+    <div class="pe-label">Nationality</div>
+    <select id="playerNationalitySelect"></select>
+    <div class="pe-label">Avatar</div>
+    <div class="avatar-picker" id="avatarPicker"></div>
+  </div>
+  <div class="fortune-hero">
+    <div class="fortune-label">Fortune</div>
+    <div class="fortune-value" id="fortuneDisplay">$0</div>
+  </div>
+  <div class="seg-bar" id="segBar"></div>
+  <div class="cards-grid" id="profileCards"></div>
+  <div class="tax-card">
+    <div class="tax-title">Taxes</div>
+    <div class="tax-sub">7% of business earnings is set aside as tax owed.</div>
+    <div class="tax-owed" id="taxOwedDisplay">$0</div>
+    <button class="pay-tax-btn" id="payTaxBtn">Pay all taxes</button>
+  </div>
+  <div class="billionaires-card">
+    <div class="bl-title">Billionaires List</div>
+    <div class="bl-sub">Ranked by fortune · your position updates live</div>
+    <div id="billionairesList"></div>
+  </div>
+  <div class="reset-wrap"><button class="reset-btn" id="resetBtn">Start a new ledger (erase save)</button></div>
+  <div class="save-status" id="saveStatus">Progress saves automatically on this device</div>
+</div>
+
+<div class="bottom-nav">
+  <button class="nav-btn active" data-tab="investing"><span class="nav-icon">📈</span>Investing</button>
+  <button class="nav-btn" data-tab="business"><span class="nav-icon">🏢</span>Business</button>
+  <button class="nav-btn" data-tab="earnings"><span class="nav-icon">💰</span>Earnings</button>
+  <button class="nav-btn" data-tab="items"><span class="nav-icon">🗂️</span>Items</button>
+  <button class="nav-btn" data-tab="profile"><span class="nav-icon">👤</span>Profile</button>
+</div>
+
+<script>
+const SAVE_KEY = 'ledgerLegacySave_v3';
+const MAX_OFFLINE_SECONDS = 24 * 60 * 60;
+const COST_GROWTH = 1.15;
+const MANAGER_MULT = 130;
+const TAX_RATE = 0.07;
+
+/* ---------------- DATA ---------------- */
+const businesses = [
+  {key:'lemonade', name:'Lemonade Stand', icon:'🍋', baseCost:15, baseIncome:1, cycle:2},
+  {key:'newsstand', name:'Newsstand', icon:'📰', baseCost:60, baseIncome:5, cycle:3},
+  {key:'carwash', name:'Car Wash', icon:'🚿', baseCost:240, baseIncome:20, cycle:4},
+  {key:'pizza', name:'Pizza Parlor', icon:'🍕', baseCost:960, baseIncome:80, cycle:5},
+  {key:'fitness', name:'Fitness Studio', icon:'🏋️', baseCost:3840, baseIncome:320, cycle:6},
+  {key:'hotel', name:'Boutique Hotel', icon:'🏨', baseCost:15360, baseIncome:1280, cycle:8},
+  {key:'startup', name:'Tech Startup', icon:'💻', baseCost:61440, baseIncome:5120, cycle:10},
+  {key:'bank', name:'Investment Bank', icon:'🏦', baseCost:245760, baseIncome:20480, cycle:12},
+  {key:'oil', name:'Oil Refinery', icon:'🛢️', baseCost:983040, baseIncome:81920, cycle:15},
+  {key:'realestateco', name:'Real Estate Empire', icon:'🏙️', baseCost:3932160, baseIncome:327680, cycle:20},
+];
+
+const stocksDef = [
+  {key:'gtc', name:'Goldtree Capital', icon:'📈', basePrice:50, vol:0.03, yieldPct:5.32},
+  {key:'nrd', name:'Nordic Rail', icon:'🚆', basePrice:120, vol:0.02, yieldPct:3.10},
+  {key:'vex', name:'Vexon Energy', icon:'⚡', basePrice:35, vol:0.05, yieldPct:7.85},
+  {key:'plm', name:'Palm Retail', icon:'🛍️', basePrice:18, vol:0.04, yieldPct:2.40},
+  {key:'aer', name:'Aerowave Air', icon:'✈️', basePrice:200, vol:0.025, yieldPct:4.15},
+];
+const cryptoDef = [
+  {key:'btc', name:'BitCrest', icon:'🪙', basePrice:400, vol:0.08, yieldPct:6.0},
+  {key:'eth', name:'Ethergrove', icon:'💠', basePrice:150, vol:0.09, yieldPct:9.5},
+  {key:'ldg', name:'LedgerCoin', icon:'🧾', basePrice:5, vol:0.12, yieldPct:15.0},
+  {key:'nvx', name:'NovaX', icon:'🌌', basePrice:80, vol:0.11, yieldPct:11.2},
+];
+const realEstateDef = [
+  {key:'studio', name:'Downtown Studio', icon:'🏢', price:5000, yieldPct:6.5},
+  {key:'townhouse', name:'Riverside Townhouse', icon:'🏘️', price:25000, yieldPct:5.8},
+  {key:'office', name:'Office Block', icon:'🏬', price:120000, yieldPct:7.2},
+  {key:'mall', name:'Shopping Mall', icon:'🏪', price:600000, yieldPct:8.0},
+  {key:'resort', name:'Coastal Resort', icon:'🏝️', price:3000000, yieldPct:4.5},
+  {key:'skyscraper', name:'Skyscraper Tower', icon:'🏙️', price:15000000, yieldPct:5.0},
+];
+const transportDef = [
+  {key:'sedan', name:'City Sedan', icon:'🚗', price:2000},
+  {key:'motorbike', name:'Sport Motorbike', icon:'🏍️', price:4000},
+  {key:'suv', name:'Luxury SUV', icon:'🚙', price:20000},
+  {key:'yacht', name:'Private Yacht', icon:'🛥️', price:250000},
+  {key:'chopper', name:'Executive Helicopter', icon:'🚁', price:1200000},
+  {key:'jet', name:'Private Jet', icon:'🛩️', price:5000000},
+];
+const collectionsDef = [
+  {key:'watch', name:'Vintage Watch', icon:'⌚', price:3000},
+  {key:'art', name:'Modern Art Piece', icon:'🖼️', price:15000},
+  {key:'wine', name:'Rare Wine Cellar', icon:'🍷', price:40000},
+  {key:'jewel', name:'Diamond Jewelry', icon:'💎', price:100000},
+  {key:'car', name:'Classic Car', icon:'🚘', price:350000},
+  {key:'statue', name:'Ancient Statue', icon:'🗿', price:900000},
+];
+const residenceDef = [
+  {key:'apartment', name:'Rented Apartment', icon:'🏠', price:0},
+  {key:'cottage', name:'Countryside Cottage', icon:'🏡', price:10000},
+  {key:'villa', name:'Modern Villa', icon:'🏘️', price:250000},
+  {key:'penthouse', name:'City Penthouse', icon:'🏢', price:5000000},
+  {key:'estate', name:'Private Estate', icon:'🏰', price:80000000},
+  {key:'island', name:'Private Island Compound', icon:'🏝️', price:2000000000},
+];
+// Snapshot of public billionaire rankings (Forbes / Bloomberg Billionaires Index, as of ~August 2026).
+// Fixed at load time — this offline app does not fetch live updates, so treat as a point-in-time snapshot.
+const billionairesDef = [
+  {name:'Elon Musk', flag:'🇺🇸', nation:'United States', source:'Tesla, SpaceX', netWorth: 690000000000},
+  {name:'Larry Page', flag:'🇺🇸', nation:'United States', source:'Google', netWorth: 292000000000},
+  {name:'Jeff Bezos', flag:'🇺🇸', nation:'United States', source:'Amazon', netWorth: 278000000000},
+  {name:'Sergey Brin', flag:'🇺🇸', nation:'United States', source:'Google', netWorth: 269000000000},
+  {name:'Michael Dell', flag:'🇺🇸', nation:'United States', source:'Dell Technologies', netWorth: 229000000000},
+  {name:'Mark Zuckerberg', flag:'🇺🇸', nation:'United States', source:'Meta', netWorth: 191000000000},
+  {name:'Jensen Huang', flag:'🇺🇸', nation:'United States', source:'Nvidia', netWorth: 174000000000},
+  {name:'Larry Ellison', flag:'🇺🇸', nation:'United States', source:'Oracle', netWorth: 168000000000},
+  {name:'Bernard Arnault', flag:'🇫🇷', nation:'France', source:'LVMH', netWorth: 146000000000},
+  {name:'Rob Walton & family', flag:'🇺🇸', nation:'United States', source:'Walmart', netWorth: 144000000000},
+  {name:'Jim Walton & family', flag:'🇺🇸', nation:'United States', source:'Walmart', netWorth: 143000000000},
+  {name:'Warren Buffett', flag:'🇺🇸', nation:'United States', source:'Berkshire Hathaway', netWorth: 142000000000},
+  {name:'Alice Walton', flag:'🇺🇸', nation:'United States', source:'Walmart', netWorth: 134000000000},
+  {name:'Steve Ballmer', flag:'🇺🇸', nation:'United States', source:'Microsoft', netWorth: 126000000000},
+  {name:'Amancio Ortega', flag:'🇪🇸', nation:'Spain', source:'Zara / Inditex', netWorth: 120000000000},
+  {name:'Carlos Slim Helú & family', flag:'🇲🇽', nation:'Mexico', source:'América Móvil', netWorth: 115000000000},
+  {name:'Changpeng Zhao', flag:'🇨🇦', nation:'Canada', source:'Binance', netWorth: 110000000000},
+  {name:'Michael Bloomberg', flag:'🇺🇸', nation:'United States', source:'Bloomberg LP', netWorth: 109000000000},
+  {name:'Bill Gates', flag:'🇺🇸', nation:'United States', source:'Microsoft', netWorth: 108000000000},
+  {name:'Françoise Bettencourt Meyers & family', flag:'🇫🇷', nation:'France', source:"L'Oréal", netWorth: 100000000000},
+];
+
+const COUNTRIES = [
+  {name:'United States', flag:'🇺🇸'}, {name:'United Kingdom', flag:'🇬🇧'}, {name:'Canada', flag:'🇨🇦'},
+  {name:'France', flag:'🇫🇷'}, {name:'Germany', flag:'🇩🇪'}, {name:'Spain', flag:'🇪🇸'}, {name:'Italy', flag:'🇮🇹'},
+  {name:'Mexico', flag:'🇲🇽'}, {name:'Brazil', flag:'🇧🇷'}, {name:'India', flag:'🇮🇳'}, {name:'China', flag:'🇨🇳'},
+  {name:'Japan', flag:'🇯🇵'}, {name:'South Korea', flag:'🇰🇷'}, {name:'Australia', flag:'🇦🇺'}, {name:'Nigeria', flag:'🇳🇬'},
+  {name:'South Africa', flag:'🇿🇦'}, {name:'Egypt', flag:'🇪🇬'}, {name:'Saudi Arabia', flag:'🇸🇦'}, {name:'UAE', flag:'🇦🇪'},
+  {name:'Netherlands', flag:'🇳🇱'}, {name:'Sweden', flag:'🇸🇪'}, {name:'Switzerland', flag:'🇨🇭'}, {name:'Singapore', flag:'🇸🇬'},
+  {name:'Indonesia', flag:'🇮🇩'}, {name:'Philippines', flag:'🇵🇭'}, {name:'Ireland', flag:'🇮🇪'}, {name:'Poland', flag:'🇵🇱'},
+  {name:'Turkey', flag:'🇹🇷'}, {name:'Argentina', flag:'🇦🇷'},{name:'Uganda', flag:'UG'}
+];
+const AVATAR_OPTIONS = ['🫵','🧑','👩','🧔','👨','👩‍🦱','🧕','👴','👵','🧑‍💼','👩‍💼','🧑‍🚀'];
+
+/* ---------------- STATE ---------------- */
+let cash = 50;
+let taxOwed = 0;
+let state = {};
+businesses.forEach(b => { state[b.key] = {level:0, manager:false, pending:0}; });
+let stockState = {}; stocksDef.forEach(s => { stockState[s.key] = {price:s.basePrice, shares:0, costBasis:0}; });
+let cryptoState = {}; cryptoDef.forEach(c => { cryptoState[c.key] = {price:c.basePrice, shares:0, costBasis:0}; });
+let ownedRealEstate = {}; realEstateDef.forEach(i => ownedRealEstate[i.key] = false);
+let ownedTransport = {}; transportDef.forEach(i => ownedTransport[i.key] = false);
+let ownedCollections = {}; collectionsDef.forEach(i => ownedCollections[i.key] = false);
+let residenceTier = 0;
+let lifetime = {business:0, investing:0};
+let investingSubtab = 'shares';
+let playerProfile = {name:'You', nationality:'', avatar:'🫵'};
+
+/* ---------------- HELPERS ---------------- */
+function fmt(n){
+  const neg = n < 0; n = Math.abs(n);
+  let out;
+  if(n < 1000) out = '$' + Math.floor(n).toLocaleString();
+  else{
+    const units = ['','K','M','B','T','Qa','Qi','Sx'];
+    let u = 0;
+    while(n >= 1000 && u < units.length-1){ n/=1000; u++; }
+    out = '$' + n.toFixed(2) + units[u];
+  }
+  return (neg ? '-' : '') + out;
+}
+function cost(b, s){ return b.baseCost * Math.pow(COST_GROWTH, s.level); }
+function incomePerCycle(b, s){ return b.baseIncome * s.level; }
+function businessCostBasis(b, s){ return s.level===0 ? 0 : b.baseCost * (Math.pow(COST_GROWTH, s.level) - 1) / (COST_GROWTH - 1); }
+function ratePerSecond(){
+  let total = 0;
+  businesses.forEach(b=>{ const s = state[b.key]; if(s.manager && s.level>0) total += incomePerCycle(b,s)/b.cycle; });
+  return total;
+}
+function businessesValue(){ let t=0; businesses.forEach(b=>{ t += businessCostBasis(b, state[b.key]); }); return t; }
+function stocksValue(){ let t=0; stocksDef.forEach(s=>{ t += stockState[s.key].shares * stockState[s.key].price; }); return t; }
+function cryptoValue(){ let t=0; cryptoDef.forEach(c=>{ t += cryptoState[c.key].shares * cryptoState[c.key].price; }); return t; }
+function realEstateValue(){ let t=0; realEstateDef.forEach(i=>{ if(ownedRealEstate[i.key]) t += i.price; }); return t; }
+function transportValue(){ let t=0; transportDef.forEach(i=>{ if(ownedTransport[i.key]) t += i.price; }); return t; }
+function collectionsValue(){ let t=0; collectionsDef.forEach(i=>{ if(ownedCollections[i.key]) t += i.price; }); return t; }
+function residenceValue(){ return residenceDef[residenceTier].price; }
+function fortune(){ return cash + businessesValue() + stocksValue() + cryptoValue() + realEstateValue() + transportValue() + collectionsValue() + residenceValue(); }
+function hourlyRate(yieldPct){ return (yieldPct/100)/8760; }
+
+/* ---------------- PLAYER PROFILE ---------------- */
+function flagFor(nationName){
+  const c = COUNTRIES.find(c=>c.name===nationName);
+  return c ? c.flag : '🏳️';
+}
+function sourceOfWealthLabel(){
+  const cats = [
+    {label:'Business Empire', value:businessesValue()},
+    {label:'Stock Market', value:stocksValue()},
+    {label:'Real Estate', value:realEstateValue() + residenceValue()},
+    {label:'Cryptoassets', value:cryptoValue()},
+    {label:'Luxury Collections', value:transportValue() + collectionsValue()},
+  ];
+  const top = cats.reduce((a,b)=> b.value>a.value ? b : a);
+  if(top.value < 500) return 'Just starting out';
+  return top.label;
+}
+function initProfileEditor(){
+  const nameInput = document.getElementById('playerNameInput');
+  const select = document.getElementById('playerNationalitySelect');
+  const picker = document.getElementById('avatarPicker');
+
+  nameInput.value = playerProfile.name === 'You' ? '' : playerProfile.name;
+  select.innerHTML = '<option value="">Select nationality</option>' +
+    COUNTRIES.map(c=>`<option value="${c.name}" ${playerProfile.nationality===c.name?'selected':''}>${c.flag} ${c.name}</option>`).join('');
+  picker.innerHTML = AVATAR_OPTIONS.map(a=>`<button class="avatar-btn${playerProfile.avatar===a?' active':''}" data-avatar="${a}">${a}</button>`).join('');
+
+  nameInput.addEventListener('input', ()=>{
+    playerProfile.name = nameInput.value.trim() || 'You';
+    renderBillionaires(); saveGame();
+  });
+  select.addEventListener('change', ()=>{
+    playerProfile.nationality = select.value;
+    renderBillionaires(); saveGame();
+  });
+  picker.querySelectorAll('.avatar-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      playerProfile.avatar = btn.dataset.avatar;
+      picker.querySelectorAll('.avatar-btn').forEach(b=>b.classList.toggle('active', b===btn));
+      renderBillionaires(); saveGame();
+    });
+  });
+}
+
+/* ---------------- TICKER ---------------- */
+let tickerEvents = [];
+const tickerTrack = document.getElementById('tickerTrack');
+function pushTicker(text, cls){
+  tickerEvents.unshift({text, cls});
+  tickerEvents = tickerEvents.slice(0,14);
+  renderTicker();
+}
+function renderTicker(){
+  if(tickerEvents.length === 0){
+    tickerTrack.innerHTML = '<span>Welcome to Ledger &amp; Legacy — build your fortune below.</span>'.repeat(2);
+    return;
+  }
+  const html = tickerEvents.map(e => `<span class="${e.cls||''}">${e.text}</span>`).join('');
+  tickerTrack.innerHTML = html + html;
+}
+
+/* ---------------- SAVE / LOAD ---------------- */
+function loadGame(){
+  let raw;
+  try{ raw = localStorage.getItem(SAVE_KEY); }catch(e){ raw = null; }
+  if(!raw) return;
+  try{
+    const d = JSON.parse(raw);
+    cash = d.cash ?? cash;
+    taxOwed = d.taxOwed ?? 0;
+    lifetime = d.lifetime ?? lifetime;
+    if(d.state) businesses.forEach(b=>{ if(d.state[b.key]) state[b.key] = Object.assign(state[b.key], d.state[b.key]); });
+    if(d.stockState) stocksDef.forEach(s=>{ if(d.stockState[s.key]) stockState[s.key] = Object.assign(stockState[s.key], d.stockState[s.key]); });
+    if(d.cryptoState) cryptoDef.forEach(c=>{ if(d.cryptoState[c.key]) cryptoState[c.key] = Object.assign(cryptoState[c.key], d.cryptoState[c.key]); });
+    if(d.ownedRealEstate) ownedRealEstate = d.ownedRealEstate;
+    if(d.ownedTransport) ownedTransport = d.ownedTransport;
+    if(d.ownedCollections) ownedCollections = d.ownedCollections;
+    if(typeof d.residenceTier === 'number') residenceTier = d.residenceTier;
+    if(d.playerProfile) playerProfile = Object.assign(playerProfile, d.playerProfile);
+
+    const lastSaveTime = d.lastSaveTime || Date.now();
+    const elapsedSec = Math.min((Date.now() - lastSaveTime)/1000, MAX_OFFLINE_SECONDS);
+    if(elapsedSec > 5){
+      let earned = 0;
+      businesses.forEach(b=>{ const s = state[b.key]; if(s.level>0 && s.manager) earned += (incomePerCycle(b,s)/b.cycle) * elapsedSec; });
+      let invEarned = 0;
+      stocksDef.forEach(s=>{ const st = stockState[s.key]; invEarned += st.shares*st.price*hourlyRate(s.yieldPct)*(elapsedSec/3600); });
+      cryptoDef.forEach(c=>{ const st = cryptoState[c.key]; invEarned += st.shares*st.price*hourlyRate(c.yieldPct)*(elapsedSec/3600); });
+      realEstateDef.forEach(i=>{ if(ownedRealEstate[i.key]) invEarned += i.price*hourlyRate(i.yieldPct)*(elapsedSec/3600); });
+      if(earned > 0 || invEarned > 0){
+        const tax = earned * TAX_RATE;
+        cash += earned + invEarned; taxOwed += tax; lifetime.business += earned; lifetime.investing += invEarned;
+        showWelcomeBack(earned + invEarned, elapsedSec);
+      }
+    }
+  }catch(e){ /* ignore corrupt save */ }
+}
+function showWelcomeBack(earned, elapsedSec){
+  const hrs = elapsedSec/3600;
+  const el = document.getElementById('welcomeBack');
+  const txt = document.getElementById('welcomeBackText');
+  txt.textContent = `Welcome back — you earned ${fmt(earned)} while you were away (${hrs<1 ? Math.round(elapsedSec/60)+'m' : hrs.toFixed(1)+'h'}).`;
+  el.style.display = 'block';
+  setTimeout(()=>{ el.style.display='none'; }, 9000);
+}
+function saveGame(){
+  try{
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      cash, taxOwed, lifetime, state, stockState, cryptoState,
+      ownedRealEstate, ownedTransport, ownedCollections, residenceTier, playerProfile,
+      lastSaveTime: Date.now()
+    }));
+    const s = document.getElementById('saveStatus');
+    if(s) s.textContent = 'Saved · ' + new Date().toLocaleTimeString();
+  }catch(e){ /* storage unavailable */ }
+}
+
+/* ---------------- ACTIONS: BUSINESS ---------------- */
+function buyBusiness(bKey){
+  const b = businesses.find(x=>x.key===bKey); const s = state[bKey];
+  const c = cost(b,s);
+  if(cash < c) return;
+  cash -= c; s.level += 1;
+  pushTicker(`Acquired ${b.name} (Lv.${s.level}) for ${fmt(c)}`, '');
+  render(); saveGame();
+}
+function hireManager(bKey){
+  const b = businesses.find(x=>x.key===bKey); const s = state[bKey];
+  if(s.manager || s.level===0) return;
+  const mc = b.baseCost * MANAGER_MULT;
+  if(cash < mc) return;
+  cash -= mc; s.manager = true;
+  pushTicker(`Hired a manager for ${b.name} — now automated`, 'up');
+  render(); saveGame();
+}
+function collectBusiness(bKey, evt){
+  const b = businesses.find(x=>x.key===bKey); const s = state[bKey];
+  if(s.manager || s.level===0 || s.pending <= 0) return;
+  const amt = s.pending;
+  const tax = amt * TAX_RATE;
+  cash += amt; taxOwed += tax; lifetime.business += amt;
+  s.pending = 0;
+  pushTicker(`Collected ${fmt(amt)} from ${b.name}`, 'up');
+  popOnRow(evt, amt);
+  render(); saveGame();
+}
+function popOnRow(evt, amt){
+  if(!evt) return;
+  const row = evt.currentTarget;
+  let pop = row.querySelector('.collect-pop');
+  if(!pop){ pop = document.createElement('div'); pop.className='collect-pop'; row.appendChild(pop); }
+  pop.textContent = '+' + fmt(amt);
+  pop.classList.remove('show'); void pop.offsetWidth; pop.classList.add('show');
+  setTimeout(()=>pop.classList.remove('show'), 700);
+}
+
+/* ---------------- ACTIONS: INVESTING (shares/crypto) ---------------- */
+function buyAsset(stateObj, key){
+  const s = stateObj[key];
+  if(cash < s.price) return;
+  cash -= s.price; s.shares += 1; s.costBasis += s.price;
+  render(); saveGame();
+}
+function sellAsset(defList, stateObj, key){
+  const s = stateObj[key];
+  if(s.shares <= 0) return;
+  const amt = s.price;
+  const avgCost = s.costBasis / s.shares;
+  cash += amt; s.shares -= 1; s.costBasis = Math.max(0, s.costBasis - avgCost);
+  const def = defList.find(x=>x.key===key);
+  pushTicker(`Sold 1 share of ${def.name} for ${fmt(amt)}`, '');
+  render(); saveGame();
+}
+function tickPrices(){
+  [{def:stocksDef, st:stockState},{def:cryptoDef, st:cryptoState}].forEach(({def,st})=>{
+    def.forEach(a=>{
+      const s = st[a.key];
+      const change = (Math.random()*2 - 1) * a.vol;
+      s.price = Math.max(0.5, s.price * (1 + change));
+    });
+  });
+}
+
+/* ---------------- ACTIONS: ITEMS ---------------- */
+function buyItem(ownedObj, def, key){
+  if(ownedObj[key]) return;
+  const item = def.find(x=>x.key===key);
+  if(cash < item.price) return;
+  cash -= item.price; ownedObj[key] = true;
+  pushTicker(`Purchased ${item.name}`, 'up');
+  render(); saveGame();
+}
+function upgradeResidence(){
+  const next = residenceTier + 1;
+  if(next >= residenceDef.length) return;
+  const item = residenceDef[next];
+  if(cash < item.price) return;
+  cash -= item.price; residenceTier = next;
+  pushTicker(`Moved into ${item.name}`, 'up');
+  render(); saveGame();
+}
+
+/* ---------------- TAXES ---------------- */
+function payAllTaxes(){
+  if(taxOwed <= 0 || cash < taxOwed) return;
+  cash -= taxOwed;
+  pushTicker(`Paid ${fmt(taxOwed)} in taxes`, '');
+  taxOwed = 0;
+  render(); saveGame();
+}
+
+/* ---------------- RENDER: TABS ---------------- */
+let activeTab = 'investing';
+document.querySelectorAll('.nav-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    activeTab = btn.dataset.tab;
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b===btn));
+    document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+    document.getElementById('tab-'+activeTab).classList.add('active');
+    render();
+  });
+});
+document.querySelectorAll('.subtab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    investingSubtab = btn.dataset.sub;
+    document.querySelectorAll('.subtab-btn').forEach(b=>b.classList.toggle('active', b===btn));
+    renderInvesting();
+  });
+});
+
+function render(){
+  document.getElementById('topCash').textContent = fmt(cash);
+  document.getElementById('topFortune').textContent = fmt(fortune());
+
+  if(activeTab === 'business') renderBusiness();
+  else if(activeTab === 'investing') renderInvesting();
+  else if(activeTab === 'items') renderItems();
+  else if(activeTab === 'earnings') renderEarnings();
+  else if(activeTab === 'profile') renderProfile();
+}
+
+function renderBusiness(){
+  const rowsEl = document.getElementById('rows');
+  rowsEl.innerHTML = '';
+  businesses.forEach((b, idx) => {
+    const s = state[b.key];
+    const prevOwned = idx === 0 || state[businesses[idx-1].key].level >= 1;
+    const locked = !prevOwned && s.level === 0;
+    const c = cost(b, s);
+    const canBuy = cash >= c && !locked;
+    const mc = b.baseCost * MANAGER_MULT;
+    const canHireManager = s.level > 0 && !s.manager && cash >= mc;
+    const hasPending = s.level > 0 && !s.manager && s.pending > 0.01;
+
+    const row = document.createElement('div');
+    row.className = 'row' + (locked ? ' locked' : '') + (hasPending ? ' collectable' : '');
+    row.innerHTML = `
+      <div class="row-icon">${b.icon}</div>
+      <div class="row-main">
+        <div class="row-title">${b.name} ${s.level>0 ? `<span class="row-level">LV ${s.level}</span>`:''}</div>
+        <div class="row-sub">${
+          locked ? 'Locked — grow the business above first' :
+          s.level===0 ? `Yields ${fmt(b.baseIncome)} per ${b.cycle}s` :
+          s.manager ? `Automated · ${fmt(incomePerCycle(b,s)/b.cycle)}/sec` :
+          hasPending ? `Ready to collect: ${fmt(s.pending)}` :
+          `Earning · ${fmt(incomePerCycle(b,s))} every ${b.cycle}s`
+        }</div>
+      </div>
+      <div class="row-actions">
+        <button class="buy-btn" data-act="buy" data-key="${b.key}" ${(!canBuy)?'disabled':''}>${s.level===0 ? 'Buy · ' : 'Upgrade · '}${fmt(c)}</button>
+        ${s.level>0 ? `<button class="manager-btn ${s.manager?'owned':''}" data-act="manager" data-key="${b.key}" ${(s.manager||!canHireManager)?'disabled':''}>${s.manager ? '✓ Manager hired' : 'Hire manager · ' + fmt(mc)}</button>` : ''}
+      </div>`;
+    if(hasPending) row.addEventListener('click', (e)=>{ if(e.target.closest('button')) return; collectBusiness(b.key, e); });
+    rowsEl.appendChild(row);
+  });
+  rowsEl.querySelectorAll('[data-act="buy"]').forEach(btn=>btn.addEventListener('click', ()=>buyBusiness(btn.dataset.key)));
+  rowsEl.querySelectorAll('[data-act="manager"]').forEach(btn=>btn.addEventListener('click', ()=>hireManager(btn.dataset.key)));
+}
+
+/* ---- Investing tab renderers ---- */
+function renderInvesting(){
+  const container = document.getElementById('investingSubtabContent');
+  if(investingSubtab === 'shares') container.innerHTML = buildTradableSection('shares');
+  else if(investingSubtab === 'crypto') container.innerHTML = buildTradableSection('crypto');
+  else container.innerHTML = buildRealEstateSection();
+  attachInvestingListeners();
+}
+
+function buildTradableSection(kind){
+  const def = kind==='shares' ? stocksDef : cryptoDef;
+  const st = kind==='shares' ? stockState : cryptoState;
+  const label = kind==='shares' ? 'stock' : 'crypto';
+
+  let value = 0, costBasis = 0, yieldHr = 0;
+  def.forEach(a=>{ const s = st[a.key]; value += s.shares*s.price; costBasis += s.costBasis; yieldHr += s.shares*s.price*hourlyRate(a.yieldPct); });
+  const gainAmt = value - costBasis;
+  const gainPct = costBasis > 0 ? (gainAmt/costBasis*100) : 0;
+  const gainCls = gainAmt >= 0 ? 'pos' : 'neg';
+  const gainSign = gainAmt >= 0 ? '+' : '';
+
+  const spotlightAsset = [...def].sort((a,b)=>b.yieldPct-a.yieldPct)[0];
+  const spotlightTitle = kind==='shares' ? 'Stable income' : 'High yield';
+  const spotlightSub = kind==='shares' ? 'Shares with the highest dividends' : 'Cryptoassets with the highest staking rewards';
+  const marketTitle = kind==='shares' ? 'Stock market' : 'Crypto market';
+
+  const rowsHtml = def.map(a=>{
+    const s = st[a.key];
+    const v = s.shares * s.price;
+    return `
+    <div class="row">
+      <div class="row-icon">${a.icon}</div>
+      <div class="row-main">
+        <div class="row-title">${a.name}</div>
+        <div class="row-sub">${fmt(s.price)}/share &nbsp;·&nbsp; Yield ${a.yieldPct}%/yr &nbsp;·&nbsp; Holding: ${s.shares} (${fmt(v)})</div>
+      </div>
+      <div class="row-actions horizontal">
+        <button class="sell-btn" data-act="sell" data-kind="${kind}" data-key="${a.key}" ${s.shares<=0?'disabled':''}>Sell</button>
+        <button class="buy-btn" data-act="buy" data-kind="${kind}" data-key="${a.key}" ${cash<s.price?'disabled':''}>Buy · ${fmt(s.price)}</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  return `
+    <div class="portfolio-hero">
+      <div class="portfolio-hero-head"><span>💼 My ${label} portfolio</span><span>›</span></div>
+      <div class="portfolio-hero-body">
+        <div class="portfolio-hero-label">Value of ${label} portfolio</div>
+        <div class="portfolio-hero-value">${fmt(value)}</div>
+        <div class="portfolio-hero-gain ${gainCls}">${gainSign}${fmt(gainAmt)} (${gainSign}${gainPct.toFixed(2)}%) for all time</div>
+        <div class="portfolio-hero-label">Estimated yield per hour</div>
+        <div class="portfolio-hero-value" style="font-size:20px;">${fmt(yieldHr)}</div>
+      </div>
+    </div>
+    <div class="market-card" data-scroll="assetListAnchor">
+      <div><div class="mc-title">${marketTitle}</div><div class="mc-sub">View all available offers</div></div>
+      <div class="mc-arrow">›</div>
+    </div>
+    <div class="spotlight">
+      <div class="spotlight-head"><span>⚖️</span><span class="spotlight-title">${spotlightTitle}</span></div>
+      <div class="spotlight-sub">${spotlightSub}</div>
+      <div class="spotlight-row">
+        <div class="spotlight-icon">${spotlightAsset.icon}</div>
+        <div style="flex:1;">
+          <div class="spotlight-name">${spotlightAsset.name}</div>
+          <div class="spotlight-yield">${spotlightAsset.yieldPct}%</div>
+        </div>
+        <button class="buy-pill" data-act="buy" data-kind="${kind}" data-key="${spotlightAsset.key}" ${cash<st[spotlightAsset.key].price?'disabled':''}>Buy</button>
+      </div>
+      <div class="show-all-link" data-scroll="assetListAnchor">Show all →</div>
+    </div>
+    <div id="assetListAnchor"></div>
+    ${rowsHtml}
+  `;
+}
+
+function buildRealEstateSection(){
+  let value = realEstateValue(), yieldHr = 0;
+  realEstateDef.forEach(i=>{ if(ownedRealEstate[i.key]) yieldHr += i.price*hourlyRate(i.yieldPct); });
+
+  const spotlightAsset = [...realEstateDef].sort((a,b)=>b.yieldPct-a.yieldPct)[0];
+
+  const rowsHtml = realEstateDef.map(item=>{
+    const owned = ownedRealEstate[item.key];
+    return `
+    <div class="row${owned?' owned':''}">
+      <div class="row-icon">${item.icon}</div>
+      <div class="row-main">
+        <div class="row-title">${item.name}</div>
+        <div class="row-sub">${owned ? 'Owned · rental yield ' + item.yieldPct + '%/yr' : fmt(item.price) + ' · yield ' + item.yieldPct + '%/yr'}</div>
+      </div>
+      <div class="row-actions">
+        <button class="buy-btn" data-act="buyitem" data-key="${item.key}" ${owned || cash<item.price ? 'disabled':''}>${owned ? '✓ Owned' : 'Buy · ' + fmt(item.price)}</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  return `
+    <div class="portfolio-hero">
+      <div class="portfolio-hero-head"><span>💼 My property portfolio</span><span>›</span></div>
+      <div class="portfolio-hero-body">
+        <div class="portfolio-hero-label">Value of property portfolio</div>
+        <div class="portfolio-hero-value">${fmt(value)}</div>
+        <div class="portfolio-hero-label">Estimated rental yield per hour</div>
+        <div class="portfolio-hero-value" style="font-size:20px;">${fmt(yieldHr)}</div>
+      </div>
+    </div>
+    <div class="market-card" data-scroll="assetListAnchor">
+      <div><div class="mc-title">Real estate market</div><div class="mc-sub">View all available offers</div></div>
+      <div class="mc-arrow">›</div>
+    </div>
+    <div class="spotlight">
+      <div class="spotlight-head"><span>🏘️</span><span class="spotlight-title">Steady rent</span></div>
+      <div class="spotlight-sub">Properties with the highest rental yield</div>
+      <div class="spotlight-row">
+        <div class="spotlight-icon">${spotlightAsset.icon}</div>
+        <div style="flex:1;">
+          <div class="spotlight-name">${spotlightAsset.name}</div>
+          <div class="spotlight-yield">${spotlightAsset.yieldPct}%</div>
+        </div>
+        <button class="buy-pill" data-act="buyitem" data-key="${spotlightAsset.key}" ${ownedRealEstate[spotlightAsset.key] || cash<spotlightAsset.price ? 'disabled':''}>${ownedRealEstate[spotlightAsset.key]?'Owned':'Buy'}</button>
+      </div>
+      <div class="show-all-link" data-scroll="assetListAnchor">Show all →</div>
+    </div>
+    <div id="assetListAnchor"></div>
+    ${rowsHtml}
+  `;
+}
+
+function attachInvestingListeners(){
+  const container = document.getElementById('investingSubtabContent');
+  container.querySelectorAll('[data-act="buy"]').forEach(btn=>btn.addEventListener('click', ()=>{
+    const stO = btn.dataset.kind==='shares' ? stockState : cryptoState;
+    buyAsset(stO, btn.dataset.key);
+  }));
+  container.querySelectorAll('[data-act="sell"]').forEach(btn=>btn.addEventListener('click', ()=>{
+    const [defL, stO] = btn.dataset.kind==='shares' ? [stocksDef, stockState] : [cryptoDef, cryptoState];
+    sellAsset(defL, stO, btn.dataset.key);
+  }));
+  container.querySelectorAll('[data-act="buyitem"]').forEach(btn=>btn.addEventListener('click', ()=>{
+    buyItem(ownedRealEstate, realEstateDef, btn.dataset.key);
+  }));
+  container.querySelectorAll('[data-scroll]').forEach(el=>el.addEventListener('click', ()=>{
+    const target = document.getElementById(el.dataset.scroll);
+    if(target) target.scrollIntoView({behavior:'smooth', block:'start'});
+  }));
+}
+
+/* ---- Items tab ---- */
+function renderItems(){
+  renderItemList('transportRows', transportDef, ownedTransport);
+  renderItemList('collectionRows', collectionsDef, ownedCollections);
+  renderResidence();
+}
+function renderItemList(elId, def, ownedObj){
+  const el = document.getElementById(elId);
+  el.innerHTML = '';
+  def.forEach(item=>{
+    const owned = ownedObj[item.key];
+    const row = document.createElement('div');
+    row.className = 'row' + (owned ? ' owned' : '');
+    row.innerHTML = `
+      <div class="row-icon">${item.icon}</div>
+      <div class="row-main">
+        <div class="row-title">${item.name}</div>
+        <div class="row-sub">${owned ? 'Owned · ' + fmt(item.price) : 'Adds ' + fmt(item.price) + ' to your fortune'}</div>
+      </div>
+      <div class="row-actions">
+        <button class="buy-btn" data-key="${item.key}" ${owned || cash<item.price ? 'disabled':''}>${owned ? '✓ Owned' : 'Buy · ' + fmt(item.price)}</button>
+      </div>`;
+    el.appendChild(row);
+  });
+  el.querySelectorAll('button[data-key]').forEach(btn=>btn.addEventListener('click', ()=>{ buyItem(ownedObj, def, btn.dataset.key); }));
+}
+function renderResidence(){
+  const el = document.getElementById('residenceRows');
+  el.innerHTML = '';
+  const current = residenceDef[residenceTier];
+  const next = residenceDef[residenceTier+1];
+  const row = document.createElement('div');
+  row.className = 'row owned';
+  row.innerHTML = `
+    <div class="row-icon">${current.icon}</div>
+    <div class="row-main"><div class="row-title">${current.name}</div><div class="row-sub">Current residence · ${fmt(current.price)}</div></div>`;
+  el.appendChild(row);
+  if(next){
+    const row2 = document.createElement('div');
+    row2.className = 'row';
+    row2.innerHTML = `
+      <div class="row-icon">${next.icon}</div>
+      <div class="row-main"><div class="row-title">${next.name}</div><div class="row-sub">Next upgrade</div></div>
+      <div class="row-actions"><button class="buy-btn" id="upgradeResBtn" ${cash<next.price?'disabled':''}>Move in · ${fmt(next.price)}</button></div>`;
+    el.appendChild(row2);
+    document.getElementById('upgradeResBtn').addEventListener('click', upgradeResidence);
+  }
+}
+
+/* ---- Earnings tab ---- */
+function renderEarnings(){
+  const el = document.getElementById('earningsList');
+  const portfolioValue = stocksValue() + cryptoValue();
+  let investYieldHr = 0;
+  stocksDef.forEach(s=>{ const st = stockState[s.key]; investYieldHr += st.shares*st.price*hourlyRate(s.yieldPct); });
+  cryptoDef.forEach(c=>{ const st = cryptoState[c.key]; investYieldHr += st.shares*st.price*hourlyRate(c.yieldPct); });
+  realEstateDef.forEach(i=>{ if(ownedRealEstate[i.key]) investYieldHr += i.price*hourlyRate(i.yieldPct); });
+
+  el.innerHTML = `
+    <div class="earn-row"><span class="earn-name">Business income rate</span><span class="earn-amt">${fmt(ratePerSecond())}/sec</span></div>
+    <div class="earn-row"><span class="earn-name">Lifetime business earnings</span><span class="earn-amt">${fmt(lifetime.business)}</span></div>
+    <div class="earn-row"><span class="earn-name">Investing yield rate</span><span class="earn-amt">${fmt(investYieldHr)}/hr</span></div>
+    <div class="earn-row"><span class="earn-name">Lifetime investing earnings</span><span class="earn-amt">${fmt(lifetime.investing)}</span></div>
+    <div class="earn-row"><span class="earn-name">Investment portfolio value</span><span class="earn-amt">${fmt(portfolioValue)}</span></div>
+    <div class="earn-row"><span class="earn-name">Real estate holdings</span><span class="earn-amt">${fmt(realEstateValue())}</span></div>
+    <div class="earn-row"><span class="earn-name">Transport holdings</span><span class="earn-amt">${fmt(transportValue())}</span></div>
+    <div class="earn-row"><span class="earn-name">Collections value</span><span class="earn-amt">${fmt(collectionsValue())}</span></div>
+    <div class="earn-row"><span class="earn-name">Unpaid taxes</span><span class="earn-amt">${fmt(taxOwed)}</span></div>
+  `;
+}
+
+/* ---- Profile tab ---- */
+function renderProfile(){
+  document.getElementById('fortuneDisplay').textContent = fmt(fortune());
+  const cats = [
+    {label:'Balance', value:cash, color:'var(--blue)'},
+    {label:'Businesses', value:businessesValue(), color:'#d96b6b'},
+    {label:'Stocks', value:stocksValue(), color:'var(--orange)'},
+    {label:'Real estate', value:realEstateValue(), color:'var(--purple)'},
+    {label:'Transport', value:transportValue(), color:'var(--teal)'},
+    {label:'Collections', value:collectionsValue(), color:'#8b7fd9'},
+    {label:'Cryptoassets', value:cryptoValue(), color:'#4fbfa8'},
+    {label:'Residence', value:residenceValue(), color:'#2c5f8a'},
+  ];
+  const total = Math.max(1, fortune());
+  document.getElementById('segBar').innerHTML = cats.map(c=>{
+    const pct = Math.max(0, (c.value/total)*100);
+    return pct>0 ? `<div style="width:${pct}%; background:${c.color};"></div>` : '';
+  }).join('');
+  document.getElementById('profileCards').innerHTML = cats.map(c=>`
+    <div class="stat-card" style="border-left-color:${c.color};">
+      <div class="label">${c.label}</div>
+      <div class="value">${fmt(c.value)}</div>
+    </div>`).join('');
+  document.getElementById('taxOwedDisplay').textContent = fmt(taxOwed);
+  const payBtn = document.getElementById('payTaxBtn');
+  payBtn.disabled = taxOwed <= 0 || cash < taxOwed;
+  payBtn.onclick = payAllTaxes;
+
+  renderBillionaires();
+}
+
+function renderBillionaires(){
+  const list = billionairesDef.map(b=>({
+    name:b.name, icon:'👤', flag:b.flag, source:b.source, netWorth:b.netWorth, isPlayer:false
+  }));
+  list.push({
+    name: playerProfile.name || 'You',
+    icon: playerProfile.avatar || '🫵',
+    flag: playerProfile.nationality ? flagFor(playerProfile.nationality) : '🏳️',
+    source: sourceOfWealthLabel(),
+    netWorth: fortune(),
+    isPlayer: true
+  });
+  list.sort((a,b)=>b.netWorth - a.netWorth);
+  const el = document.getElementById('billionairesList');
+  el.innerHTML = list.map((p, idx)=>`
+    <div class="bl-row${p.isPlayer?' player':''}">
+      <div class="bl-rank">${idx+1}</div>
+      <div class="bl-avatar">${p.icon}</div>
+      <div class="bl-info">
+        <div class="bl-name">${p.flag} ${p.name}</div>
+        <div class="bl-source">${p.source}</div>
+      </div>
+      <div class="bl-worth">${fmt(p.netWorth)}</div>
+    </div>`).join('') + `
+    <div class="bl-disclaimer">Snapshot of public Forbes / Bloomberg billionaire data as of ~August 2026. Fixed at load time — this offline app doesn't fetch live updates, so real-world rankings will have moved on since.</div>`;
+}
+
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  if(!confirm('Erase your saved empire and start over?')) return;
+  try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
+  cash = 50; taxOwed = 0; lifetime = {business:0, investing:0};
+  businesses.forEach(b => { state[b.key] = {level:0, manager:false, pending:0}; });
+  stocksDef.forEach(s => { stockState[s.key] = {price:s.basePrice, shares:0, costBasis:0}; });
+  cryptoDef.forEach(c => { cryptoState[c.key] = {price:c.basePrice, shares:0, costBasis:0}; });
+  realEstateDef.forEach(i => ownedRealEstate[i.key] = false);
+  transportDef.forEach(i => ownedTransport[i.key] = false);
+  collectionsDef.forEach(i => ownedCollections[i.key] = false);
+  residenceTier = 0;
+  playerProfile = {name:'You', nationality:'', avatar:'🫵'};
+  initProfileEditor();
+  pushTicker('A new ledger has been opened.', '');
+  render(); saveGame();
+});
+
+/* ---------------- MAIN LOOP ---------------- */
+let lastTick = Date.now();
+setInterval(()=>{
+  const now = Date.now();
+  const dt = (now - lastTick)/1000;
+  lastTick = now;
+  let changed = false;
+  businesses.forEach(b=>{
+    const s = state[b.key];
+    if(s.level===0) return;
+    const perSec = incomePerCycle(b,s)/b.cycle;
+    if(s.manager){
+      const earned = perSec * dt;
+      cash += earned; taxOwed += earned * TAX_RATE; lifetime.business += earned;
+      changed = true;
+    } else {
+      s.pending += perSec * dt;
+    }
+  });
+  stocksDef.forEach(s=>{ const st = stockState[s.key]; if(st.shares>0){ const earned = st.shares*st.price*hourlyRate(s.yieldPct)*(dt/3600); cash += earned; lifetime.investing += earned; changed = true; } });
+  cryptoDef.forEach(c=>{ const st = cryptoState[c.key]; if(st.shares>0){ const earned = st.shares*st.price*hourlyRate(c.yieldPct)*(dt/3600); cash += earned; lifetime.investing += earned; changed = true; } });
+  realEstateDef.forEach(i=>{ if(ownedRealEstate[i.key]){ const earned = i.price*hourlyRate(i.yieldPct)*(dt/3600); cash += earned; lifetime.investing += earned; changed = true; } });
+  if(changed){
+    document.getElementById('topCash').textContent = fmt(cash);
+    document.getElementById('topFortune').textContent = fmt(fortune());
+  }
+}, 250);
+
+setInterval(tickPrices, 3000);
+setInterval(render, 1000);
+setInterval(saveGame, 5000);
+window.addEventListener('beforeunload', saveGame);
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden) saveGame(); });
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{ navigator.serviceWorker.register('service-worker.js').catch(()=>{}); });
+}
+
+loadGame();
+initProfileEditor();
+renderTicker();
+render();
+</script>
+</body>
+</html>

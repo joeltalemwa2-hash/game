@@ -324,16 +324,16 @@ const TAX_RATE = 0.07;
 
 /* ---------------- DATA ---------------- */
 const businesses = [
-  {key:'lemonade', name:'Lemonade Stand', icon:'🍋', baseCost:15, baseIncome:1, cycle:2},
-  {key:'newsstand', name:'Newsstand', icon:'📰', baseCost:60, baseIncome:5, cycle:3},
-  {key:'carwash', name:'Car Wash', icon:'🚿', baseCost:240, baseIncome:20, cycle:4},
-  {key:'pizza', name:'Pizza Parlor', icon:'🍕', baseCost:960, baseIncome:80, cycle:5},
-  {key:'fitness', name:'Fitness Studio', icon:'🏋️', baseCost:3840, baseIncome:320, cycle:6},
-  {key:'hotel', name:'Boutique Hotel', icon:'🏨', baseCost:15360, baseIncome:1280, cycle:8},
-  {key:'startup', name:'Tech Startup', icon:'💻', baseCost:61440, baseIncome:5120, cycle:10},
-  {key:'bank', name:'Investment Bank', icon:'🏦', baseCost:245760, baseIncome:20480, cycle:12},
-  {key:'oil', name:'Oil Refinery', icon:'🛢️', baseCost:983040, baseIncome:81920, cycle:15},
-  {key:'realestateco', name:'Real Estate Empire', icon:'🏙️', baseCost:3932160, baseIncome:327680, cycle:20},
+  {key:'lemonade', name:'Lemonade Stand', icon:'🍋', baseCost:25, baseIncome:10, cycle:2},
+  {key:'newsstand', name:'Newsstand', icon:'📰', baseCost:70, baseIncome:50, cycle:3},
+  {key:'carwash', name:'Car Wash', icon:'🚿', baseCost:340, baseIncome:200, cycle:4},
+  {key:'pizza', name:'Pizza Parlor', icon:'🍕', baseCost:1060, baseIncome:800, cycle:5},
+  {key:'fitness', name:'Fitness Studio', icon:'🏋️', baseCost:4840, baseIncome:3200, cycle:6},
+  {key:'hotel', name:'Boutique Hotel', icon:'🏨', baseCost:25360, baseIncome:12800, cycle:8},
+  {key:'startup', name:'Tech Startup', icon:'💻', baseCost:71440, baseIncome:51200, cycle:10},
+  {key:'bank', name:'Investment Bank', icon:'🏦', baseCost:345760, baseIncome:204800, cycle:12},
+  {key:'oil', name:'Oil Refinery', icon:'🛢️', baseCost:1083040, baseIncome:819200, cycle:15},
+  {key:'realestateco', name:'Real Estate Empire', icon:'🏙️', baseCost:4932160, baseIncome:3276800, cycle:20},
 ];
 
 const stocksDef = [
@@ -361,25 +361,25 @@ const transportDef = [
   {key:'sedan', name:'City Sedan', icon:'🚗', price:2000},
   {key:'motorbike', name:'Sport Motorbike', icon:'🏍️', price:4000},
   {key:'suv', name:'Luxury SUV', icon:'🚙', price:20000},
-  {key:'yacht', name:'Private Yacht', icon:'🛥️', price:250000},
-  {key:'chopper', name:'Executive Helicopter', icon:'🚁', price:1200000},
-  {key:'jet', name:'Private Jet', icon:'🛩️', price:5000000},
+  {key:'yacht', name:'Private Yacht', icon:'🛥️', price:2500000},
+  {key:'chopper', name:'Executive Helicopter', icon:'🚁', price:12000000},
+  {key:'jet', name:'Private Jet', icon:'🛩️', price:50000000},
 ];
 const collectionsDef = [
-  {key:'watch', name:'Vintage Watch', icon:'⌚', price:3000},
-  {key:'art', name:'Modern Art Piece', icon:'🖼️', price:15000},
-  {key:'wine', name:'Rare Wine Cellar', icon:'🍷', price:40000},
-  {key:'jewel', name:'Diamond Jewelry', icon:'💎', price:100000},
-  {key:'car', name:'Classic Car', icon:'🚘', price:350000},
-  {key:'statue', name:'Ancient Statue', icon:'🗿', price:900000},
+  {key:'watch', name:'Vintage Watch', icon:'⌚', price:30000},
+  {key:'art', name:'Modern Art Piece', icon:'🖼️', price:150000},
+  {key:'wine', name:'Rare Wine Cellar', icon:'🍷', price:400000},
+  {key:'jewel', name:'Diamond Jewelry', icon:'💎', price:1000000},
+  {key:'car', name:'Classic Car', icon:'🚘', price:3500000},
+  {key:'statue', name:'Ancient Statue', icon:'🗿', price:9000000},
 ];
 const residenceDef = [
   {key:'apartment', name:'Rented Apartment', icon:'🏠', price:0},
-  {key:'cottage', name:'Countryside Cottage', icon:'🏡', price:10000},
-  {key:'villa', name:'Modern Villa', icon:'🏘️', price:250000},
-  {key:'penthouse', name:'City Penthouse', icon:'🏢', price:5000000},
-  {key:'estate', name:'Private Estate', icon:'🏰', price:80000000},
-  {key:'island', name:'Private Island Compound', icon:'🏝️', price:2000000000},
+  {key:'cottage', name:'Countryside Cottage', icon:'🏡', price:100000},
+  {key:'villa', name:'Modern Villa', icon:'🏘️', price:2500000},
+  {key:'penthouse', name:'City Penthouse', icon:'🏢', price:50000000},
+  {key:'estate', name:'Private Estate', icon:'🏰', price:800000000},
+  {key:'island', name:'Private Island Compound', icon:'🏝️', price:20000000000},
 ];
 // Snapshot of public billionaire rankings (Forbes / Bloomberg Billionaires Index, as of ~August 2026).
 // Fixed at load time — this offline app does not fetch live updates, so treat as a point-in-time snapshot.
@@ -414,7 +414,7 @@ const COUNTRIES = [
   {name:'South Africa', flag:'🇿🇦'}, {name:'Egypt', flag:'🇪🇬'}, {name:'Saudi Arabia', flag:'🇸🇦'}, {name:'UAE', flag:'🇦🇪'},
   {name:'Netherlands', flag:'🇳🇱'}, {name:'Sweden', flag:'🇸🇪'}, {name:'Switzerland', flag:'🇨🇭'}, {name:'Singapore', flag:'🇸🇬'},
   {name:'Indonesia', flag:'🇮🇩'}, {name:'Philippines', flag:'🇵🇭'}, {name:'Ireland', flag:'🇮🇪'}, {name:'Poland', flag:'🇵🇱'},
-  {name:'Turkey', flag:'🇹🇷'}, {name:'Argentina', flag:'🇦🇷'},{name:'Uganda', flag:'UG'}
+  {name:'Turkey', flag:'🇹🇷'}, {name:'Argentina', flag:'🇦🇷'},{name:'Uganda', flag:'🇺🇬'},
 ];
 const AVATAR_OPTIONS = ['🫵','🧑','👩','🧔','👨','👩‍🦱','🧕','👴','👵','🧑‍💼','👩‍💼','🧑‍🚀'];
 
